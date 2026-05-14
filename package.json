@@ -1,0 +1,50 @@
+{
+  "name": "dsrpocautomationwithplaywright",
+  "version": "2.0.0",
+  "scripts": {
+    "test": "npx playwright test",
+    "test:smoke": "npx playwright test --grep @smoke",
+    "test:regression": "npx playwright test --grep @regression",
+    "test:api": "npx playwright test --grep @api",
+    "test:ui": "npx playwright test --grep @ui",
+    "test:a11y": "npx playwright test tests/Accessibility.spec.ts",
+    "test:visual": "npx playwright test tests/VisualRegression.spec.ts",
+    "test:visual:update": "npx playwright test tests/VisualRegression.spec.ts --update-snapshots",
+    "test:mobile": "npx playwright test tests/MobileResponsive.spec.ts --project='Mobile Chrome'",
+    "test:i18n": "npx playwright test tests/i18n.spec.ts",
+    "test:performance": "npx playwright test --grep @performance",
+    "lint": "eslint . --ext .ts",
+    "lint:fix": "eslint . --ext .ts --fix",
+    "format": "prettier --write \"**/*.{ts,js,json}\"",
+    "format:check": "prettier --check \"**/*.{ts,js,json}\"",
+    "prepare": "husky install",
+    "clean": "rimraf allure-results allure-report test-results playwright-report"
+  },
+  "lint-staged": {
+    "*.ts": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{js,json}": [
+      "prettier --write"
+    ]
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.8.2",
+    "@playwright/test": "^1.57.0",
+    "@types/node": "^25.7.0",
+    "@typescript-eslint/eslint-plugin": "^6.13.0",
+    "@typescript-eslint/parser": "^6.13.0",
+    "allure-commandline": "^2.25.0",
+    "allure-playwright": "^2.15.0",
+    "dotenv": "^16.3.1",
+    "eslint": "^8.55.0",
+    "eslint-config-prettier": "^9.1.0",
+    "eslint-plugin-playwright": "^0.20.0",
+    "husky": "^8.0.3",
+    "lint-staged": "^15.2.0",
+    "prettier": "^3.1.0",
+    "rimraf": "^5.0.5",
+    "typescript": "^5.3.3"
+  }
+}

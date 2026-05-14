@@ -1,0 +1,30 @@
+{
+  "login": {
+    "emailInput": "//input[@type='email']",
+    "submitButton": "//button[@type='submit']"
+  },
+  "welcome": {
+    "dsarTile": "//div[@class='wlcm-carousel__stage']//wlcm-my-apps-tile[3]//div//a"
+  },
+  "dsarQueue": {
+    "createRequestButton": "//button[@ot-auto-id='DSARRequestQueueHeaderCreateRequestModalButton']",
+    "modalHeader": "//div[@class='vt-modal-header-content']//div"
+  },
+  "createRequestModal": {
+    "selectTrigger": "//div[@class='vt-select-trigger']//div[@id='vt-select-value-1']",
+    "listbox": "//div[@role='listbox']//vt-option",
+    "consumerOptionText": "//div[@role='listbox']//vt-option//span[text()=' Consumer ']",
+    "createButton": "//button//span[text()=' Create ']"
+  },
+  "webform": {
+    "requestorTypeInput": "//div[@class='vt-form-field__infix']//input",
+    "requestorTypeOption": "//div[@id='vt-autocomplete-1']//vt-option",
+    "requestTypeElement": "//div[@id='requestTypesDSARElement']//div[1]//span[text()=' Access personal data ']",
+    "subjectTypeElement": "//div[@id='subjectTypesDSARElement']/child::div[1]",
+    "stateInput": "//input[@id='stateDSARElement']",
+    "stateOption": "//div[@id='cdk-overlay-0']/child::div//vt-option",
+    "phoneNumberInput": "//div[@class='dsar-webform-phone-number-field']//div[1]//input",
+    "countryOption": "//div[@class='cdk-overlay-pane']/child::div//vt-option",
+    "submitButton": "//button[@type='submit']"
+  }
+}

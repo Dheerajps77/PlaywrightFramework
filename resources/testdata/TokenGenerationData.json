@@ -1,0 +1,10 @@
+{
+  "baseUrl": "https://privacy-utility.example.com",
+  "business": "Privacy Services",
+  "environment": "Non Prod",
+  "serviceLabel": "Service API",
+  "pathLabel": "/api/v1/resource",
+  "method": "GET",
+  "deployment": "ONPREM",
+  "tag": "PRODUCTION"
+}

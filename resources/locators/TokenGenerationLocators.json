@@ -1,0 +1,18 @@
+{
+  "businessInput": "//input[@placeholder='Business']",
+  "businessMenu": "//div[@class='menu']",
+  "environmentInput": "//input[@placeholder='Environment']",
+  "environmentMenu": "//div[@class='menu']",
+  "serviceInput": "//input[@placeholder='Service']",
+  "serviceMenu": "//div[@class='menu']",
+  "pathInput": "//input[@placeholder='Path']",
+  "pathMenu": "//div[@class='menu']",
+  "methodInput": "//input[@placeholder='Method']",
+  "methodMenu": "//div[@class='menu']",
+  "deploymentInput": "//input[@placeholder='Deployment']",
+  "deploymentMenu": "//div[@class='menu']",
+  "tagInput": "//input[@placeholder='Tag']",
+  "tagMenu": "//div[@class='menu']",
+  "submitButton": "//button[@type='button' and text()='Submit']",
+  "tokenInput": "//input[@id='tokenOutput']"
+}

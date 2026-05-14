@@ -1,0 +1,295 @@
+# =============================================================================
+# Docker Compose Configuration for Playwright Test Automation
+# =============================================================================
+# This file defines services for running Playwright tests in containers
+# along with supporting services like Selenium Grid and databases
+# =============================================================================
+
+version: '3.9'
+
+services:
+  # ---------------------------------------------------------------------------
+  # Playwright Test Runner Service
+  # ---------------------------------------------------------------------------
+  playwright-tests:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: test
+    container_name: playwright-tests
+    environment:
+      - NODE_ENV=development
+      - CI=true
+      - BASE_URL=${BASE_URL:-http://host.docker.internal:3000}
+      - BYPASS_LOGIN=${BYPASS_LOGIN:-false}
+      - DB_HOST=${DB_HOST:-database}
+      - DB_PORT=${DB_PORT:-3306}
+      - DB_NAME=${DB_NAME:-testdb}
+      - DB_USER=${DB_USER:-root}
+      - DB_PASSWORD=${DB_PASSWORD:-password}
+    volumes:
+      # Mount test results for access from host
+      - ./test-results:/app/test-results
+      - ./allure-results:/app/allure-results
+      - ./allure-report:/app/allure-report
+      - ./playwright-report:/app/playwright-report
+      # Mount source for development (optional - comment out for CI)
+      - ./tests:/app/tests:ro
+      - ./pages:/app/pages:ro
+      - ./utils:/app/utils:ro
+      - ./resources:/app/resources:ro
+    networks:
+      - test-network
+    depends_on:
+      - database
+    command: npx playwright test
+    
+  # ---------------------------------------------------------------------------
+  # Playwright Tests - Chromium Only
+  # ---------------------------------------------------------------------------
+  playwright-chromium:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: test
+    container_name: playwright-chromium
+    environment:
+      - NODE_ENV=development
+      - CI=true
+      - BASE_URL=${BASE_URL:-http://host.docker.internal:3000}
+    volumes:
+      - ./test-results:/app/test-results
+      - ./allure-results:/app/allure-results
+      - ./playwright-report:/app/playwright-report
+    networks:
+      - test-network
+    command: npx playwright test --project=chromium
+
+  # ---------------------------------------------------------------------------
+  # Playwright Tests - Firefox Only
+  # ---------------------------------------------------------------------------
+  playwright-firefox:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: test
+    container_name: playwright-firefox
+    environment:
+      - NODE_ENV=development
+      - CI=true
+      - BASE_URL=${BASE_URL:-http://host.docker.internal:3000}
+    volumes:
+      - ./test-results:/app/test-results
+      - ./allure-results:/app/allure-results
+      - ./playwright-report:/app/playwright-report
+    networks:
+      - test-network
+    command: npx playwright test --project=firefox
+
+  # ---------------------------------------------------------------------------
+  # Playwright Tests - WebKit Only
+  # ---------------------------------------------------------------------------
+  playwright-webkit:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: test
+    container_name: playwright-webkit
+    environment:
+      - NODE_ENV=development
+      - CI=true
+      - BASE_URL=${BASE_URL:-http://host.docker.internal:3000}
+    volumes:
+      - ./test-results:/app/test-results
+      - ./allure-results:/app/allure-results
+      - ./playwright-report:/app/playwright-report
+    networks:
+      - test-network
+    command: npx playwright test --project=webkit
+
+  # ---------------------------------------------------------------------------
+  # MySQL Database Service (for DB testing)
+  # ---------------------------------------------------------------------------
+  database:
+    image: mysql:8.0
+    container_name: test-database
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-password}
+      MYSQL_DATABASE: ${DB_NAME:-testdb}
+      MYSQL_USER: ${DB_USER:-testuser}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-password}
+    ports:
+      - "3307:3306"
+    volumes:
+      - db-data:/var/lib/mysql
+      - ./resources/db-init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - test-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+
+  # ---------------------------------------------------------------------------
+  # PostgreSQL Database Service (alternative)
+  # ---------------------------------------------------------------------------
+  postgres:
+    image: postgres:15-alpine
+    container_name: test-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-testuser}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-password}
+      POSTGRES_DB: ${DB_NAME:-testdb}
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - test-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-testuser}"]
+      timeout: 20s
+      retries: 10
+    profiles:
+      - postgres
+
+  # ---------------------------------------------------------------------------
+  # Allure Report Server
+  # ---------------------------------------------------------------------------
+  allure:
+    image: frankescobar/allure-docker-service:latest
+    container_name: allure-server
+    environment:
+      CHECK_RESULTS_EVERY_SECONDS: 5
+      KEEP_HISTORY: 20
+      KEEP_HISTORY_LATEST: 25
+    ports:
+      - "5050:5050"
+    volumes:
+      - ./allure-results:/app/allure-results
+      - ./allure-report:/app/default-reports
+    networks:
+      - test-network
+    profiles:
+      - reporting
+
+  # ---------------------------------------------------------------------------
+  # Allure UI (Web Interface)
+  # ---------------------------------------------------------------------------
+  allure-ui:
+    image: frankescobar/allure-docker-service-ui:latest
+    container_name: allure-ui
+    environment:
+      ALLURE_DOCKER_PUBLIC_API_URL: http://localhost:5050
+      ALLURE_DOCKER_PUBLIC_API_URL_PREFIX: ""
+    ports:
+      - "5252:5252"
+    networks:
+      - test-network
+    depends_on:
+      - allure
+    profiles:
+      - reporting
+
+  # ---------------------------------------------------------------------------
+  # Selenium Grid Hub (for cross-browser testing)
+  # ---------------------------------------------------------------------------
+  selenium-hub:
+    image: selenium/hub:4.18.1
+    container_name: selenium-hub
+    ports:
+      - "4442:4442"
+      - "4443:4443"
+      - "4444:4444"
+    networks:
+      - test-network
+    profiles:
+      - selenium
+
+  # ---------------------------------------------------------------------------
+  # Selenium Chrome Node
+  # ---------------------------------------------------------------------------
+  chrome-node:
+    image: selenium/node-chrome:4.18.1
+    container_name: chrome-node
+    shm_size: 2gb
+    environment:
+      - SE_EVENT_BUS_HOST=selenium-hub
+      - SE_EVENT_BUS_PUBLISH_PORT=4442
+      - SE_EVENT_BUS_SUBSCRIBE_PORT=4443
+    depends_on:
+      - selenium-hub
+    networks:
+      - test-network
+    profiles:
+      - selenium
+
+  # ---------------------------------------------------------------------------
+  # Selenium Firefox Node
+  # ---------------------------------------------------------------------------
+  firefox-node:
+    image: selenium/node-firefox:4.18.1
+    container_name: firefox-node
+    shm_size: 2gb
+    environment:
+      - SE_EVENT_BUS_HOST=selenium-hub
+      - SE_EVENT_BUS_PUBLISH_PORT=4442
+      - SE_EVENT_BUS_SUBSCRIBE_PORT=4443
+    depends_on:
+      - selenium-hub
+    networks:
+      - test-network
+    profiles:
+      - selenium
+
+# =============================================================================
+# Networks
+# =============================================================================
+networks:
+  test-network:
+    driver: bridge
+    name: playwright-network
+
+# =============================================================================
+# Volumes
+# =============================================================================
+volumes:
+  db-data:
+    name: playwright-db-data
+  postgres-data:
+    name: playwright-postgres-data
+
+# =============================================================================
+# Usage Examples:
+# -----------------------------------------------------------------------------
+# Run all tests:
+#   docker-compose up playwright-tests
+#
+# Run tests in specific browser:
+#   docker-compose up playwright-chromium
+#   docker-compose up playwright-firefox
+#   docker-compose up playwright-webkit
+#
+# Run with database:
+#   docker-compose up -d database
+#   docker-compose up playwright-tests
+#
+# Run with Allure reporting:
+#   docker-compose --profile reporting up -d allure allure-ui
+#   docker-compose up playwright-tests
+#   # Access Allure UI at http://localhost:5252
+#
+# Run parallel in all browsers:
+#   docker-compose up playwright-chromium playwright-firefox playwright-webkit
+#
+# Run with Selenium Grid:
+#   docker-compose --profile selenium up -d
+#
+# Clean up:
+#   docker-compose down -v
+#
+# Build fresh:
+#   docker-compose build --no-cache playwright-tests
+# =============================================================================
